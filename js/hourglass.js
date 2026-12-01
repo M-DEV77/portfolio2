@@ -3,6 +3,7 @@
 //  Latão escovado, vidro com transmissão e areia dourada.
 // ============================================================
 import * as THREE from 'three';
+import { tilt } from './tilt.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -140,8 +141,7 @@ export function createHourglass(renderer) {
   const dummy = new THREE.Object3D();
 
   let fill = 0, shown = 0;
-  const mouse = { x: 0, y: 0 };
-  addEventListener('pointermove', (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
+  const mouse = { x: 0, y: 0 };            // suavizado a partir do tilt (mouse ou giroscópio)
 
   // pose de abertura e pose de mergulho (dentro do bulbo inferior)
   const camStart = new THREE.Vector3(0, 0.3, 9);
@@ -291,6 +291,8 @@ export function createHourglass(renderer) {
       // mergulho controlado pelo scroll
       const e = dive * dive * (3 - 2 * dive);
       camera.position.lerpVectors(camStart, camDive, e);
+      mouse.x += (tilt.x - mouse.x) * 0.08;
+      mouse.y += (tilt.y - mouse.y) * 0.08;
       camera.position.x += mouse.x * 0.6 * (1 - e);
       camera.position.y += -mouse.y * 0.4 * (1 - e);
       tmpLook.lerpVectors(lookStart, lookDive, e);

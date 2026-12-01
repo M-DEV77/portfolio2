@@ -5,6 +5,7 @@
 //  → 06 teto (projetos) → 07 livro (certificados) → 08 contato
 // ============================================================
 import * as THREE from 'three';
+import { tilt } from './tilt.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -233,7 +234,6 @@ function scrollToU(u) { scrollTo({ top: uToY(u), behavior: 'smooth' }); }
 // ---------- estado ----------
 let uTarget = 0, u = 0;
 const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
-addEventListener('pointermove', (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
 addEventListener('scroll', () => {
   if (window.__lock) return; // só para testes
   uTarget = (scrollY / Math.max(maxScroll(), 1)) * TOTAL;
@@ -573,8 +573,8 @@ function tick() {
   } else {
     // pose da câmera
     const pose = poseAt(u);
-    mouse.sx += (mouse.x - mouse.sx) * dt * 3;
-    mouse.sy += (mouse.y - mouse.sy) * dt * 3;
+    mouse.sx += (tilt.x - mouse.sx) * dt * 3;
+    mouse.sy += (tilt.y - mouse.sy) * dt * 3;
     camera.position.copy(pose.pos);
     camera.position.y += pose.bob;
     camera.rotation.set(pose.pitch - mouse.sy * 0.05, pose.yaw - mouse.sx * 0.07, 0);

@@ -1,13 +1,14 @@
 // ============================================================
-//  Foto de perfil dentro do portal egípcio 3D (models/portalfoto.glb)
-//  A foto é aplicada sobre a porta do portal (malha "3DGeom-5").
-//  O portal balança de leve seguindo o mouse.
+//  Foto de perfil dentro do portal egípcio 3D (models/portalfoto2.glb)
+//  A foto é aplicada no painel recuado do portal (malha "3DGeom-4").
+//  O portal balança seguindo o mouse (computador) ou o giroscópio (celular).
 // ============================================================
 import * as THREE from 'three';
+import { tilt } from './tilt.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const MODEL_URL = 'models/portalfoto.glb';
-const DOOR_MESH = '3DGeom-5'; // a porta lisa do modelo, onde entra a foto
+const MODEL_URL = 'models/portalfoto2.glb';
+const DOOR_MESH = '3DGeom-4'; // painel recuado no centro do portal, onde entra a foto
 
 // carrega a foto e recorta no formato da porta (como background-size: cover)
 function photoTexture(url, aspect) {
@@ -106,7 +107,6 @@ export async function createPortrait3D(container, photoURL) {
 
   // ---------- animação ----------
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
-  addEventListener('pointermove', (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
   let active = false, intro = 0;
   const clock = new THREE.Clock();
   function loop() {
@@ -115,11 +115,12 @@ export async function createPortrait3D(container, photoURL) {
     if (!active) return;
     intro = Math.min(intro + dt * 0.8, 1);
     const e = 1 - Math.pow(1 - intro, 3);
-    mouse.sx += (mouse.x - mouse.sx) * dt * 3;
-    mouse.sy += (mouse.y - mouse.sy) * dt * 3;
+    mouse.sx += (tilt.x - mouse.sx) * dt * 3;
+    mouse.sy += (tilt.y - mouse.sy) * dt * 3;
     pivot.rotation.y = mouse.sx * 0.5 + Math.sin(t * 0.6) * 0.04 + (1 - e) * -0.6;
     pivot.rotation.x = mouse.sy * 0.25;
-    pivot.position.y = Math.sin(t * 0.9) * 0.02;
+    // profundidade: o portal também desliza um pouco, e a foto recuada dentro dele parece mais funda
+    pivot.position.set(mouse.sx * 0.12, Math.sin(t * 0.9) * 0.02 - mouse.sy * 0.06, 0);
     renderer.render(scene, camera);
   }
   loop();

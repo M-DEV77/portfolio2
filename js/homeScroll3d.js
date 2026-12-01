@@ -4,6 +4,7 @@
 //  (.papyrus-body); os rolos ficam acima e abaixo dela.
 // ============================================================
 import * as THREE from 'three';
+import { tilt } from './tilt.js';
 import { loadScrollTemplate, buildScroll } from './scroll3d.js';
 
 export async function createHomeScroll(article, body) {
@@ -48,15 +49,14 @@ export async function createHomeScroll(article, body) {
   rebuild();
 
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
-  addEventListener('pointermove', (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
   let active = false;
   const clock = new THREE.Clock();
   (function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     if (!active) return;
-    mouse.sx += (mouse.x - mouse.sx) * dt * 3;
-    mouse.sy += (mouse.y - mouse.sy) * dt * 3;
+    mouse.sx += (tilt.x - mouse.sx) * dt * 3;
+    mouse.sy += (tilt.y - mouse.sy) * dt * 3;
     // inclinação pequena: o texto HTML fica plano por cima, então pouco giro
     holder.rotation.y = mouse.sx * 0.06;
     holder.rotation.x = mouse.sy * 0.04 + Math.sin(t * 0.8) * 0.005;

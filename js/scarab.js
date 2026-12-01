@@ -3,6 +3,7 @@
 //  (models/escaravelho.glb, metal com reflexos de ambiente)
 // ============================================================
 import * as THREE from 'three';
+import { tilt } from './tilt.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -55,7 +56,7 @@ export async function createScarabButton(link) {
   new ResizeObserver(fit).observe(canvasBox);
 
   // ---------- animação: flutua e gira devagar; ao passar o mouse, gira mais rápido e brilha ----------
-  let hover = 0, hoverTarget = 0, spin = 0;
+  let hover = 0, hoverTarget = 0, spin = 0, tx = 0, ty = 0;
   link.addEventListener('pointerenter', () => { hoverTarget = 1; });
   link.addEventListener('pointerleave', () => { hoverTarget = 0; });
   const clock = new THREE.Clock();
@@ -64,7 +65,8 @@ export async function createScarabButton(link) {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     hover += (hoverTarget - hover) * Math.min(dt * 6, 1);
     spin += dt * (0.5 + hover * 2.5);
-    pivot.rotation.set(-0.55 + Math.sin(t * 1.2) * 0.08, Math.sin(spin) * 0.6, Math.sin(t * 0.7) * 0.06);
+    tx += (tilt.x - tx) * Math.min(dt * 4, 1); ty += (tilt.y - ty) * Math.min(dt * 4, 1);
+    pivot.rotation.set(-0.55 + Math.sin(t * 1.2) * 0.08 + ty * 0.5, Math.sin(spin) * 0.6 + tx * 0.9, Math.sin(t * 0.7) * 0.06);
     pivot.position.y = Math.sin(t * 1.6) * 0.12;
     pivot.scale.setScalar(1 + hover * 0.08);
     gold.emissive.set('#5a3a08').multiplyScalar(hover * 0.6);
