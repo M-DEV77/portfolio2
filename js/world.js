@@ -30,6 +30,8 @@ import { sandCanvas, pyramidCanvas, stoneCanvas, papyrusCanvas, nemesCanvas, win
 // ---------- dimensões principais ----------
 // tamanho (m) de um ladrilho da textura de blocos das pirâmides — maior = blocos maiores
 const PYR_TILE_W = 32, PYR_TILE_H = 16; // era 16 x 8 (blocos 200%)
+// número de degraus da pirâmide principal (altura 100 m → 2,5 m por degrau com 40)
+const PYR_STEPS = 40;
 
 export const DIM = {
   pyrCenterZ: -160, pyrHalf: 80, pyrH: 100,
@@ -134,43 +136,60 @@ export function createWorld() {
 
   // ---------- pirâmide principal (face frontal com abertura da porta) ----------
   const { pyrCenterZ: cz, pyrHalf: hb, pyrH: ph, doorW, doorH } = DIM;
-  const slope = hb / ph; // recuo horizontal por metro de altura
   const pyramid = new THREE.Group();
   {
-    // face frontal: polígono em (x,y) com recorte da porta, depois "inclinado"
-    const s = new THREE.Shape();
-    s.moveTo(-hb, 0); s.lineTo(-doorW, 0); s.lineTo(-doorW, doorH); s.lineTo(doorW, doorH); s.lineTo(doorW, 0); s.lineTo(hb, 0); s.lineTo(0, ph); s.closePath();
-    const g = new THREE.ShapeGeometry(s);
-    const p = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i);
-      p.setXYZ(i, x, y, cz + hb - slope * y);
-      uv.setXY(i, x / PYR_TILE_W, y / PYR_TILE_H);
+    // pirâmide em degraus (como uma escada nas 4 faces). É uma casca: paredes verticais + pisos de cada degrau,
+    // oca por dentro (lá ficam o corredor e o salão). Nos degraus abaixo da altura da porta, há o recorte da entrada.
+    const N = PYR_STEPS, stepH = ph / N;
+    const pos = [], uvs = [];
+    const quad = (a, b, c, d, uva, uvb, uvc, uvd) => {
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+      uvs.push(...uva, ...uvb, ...uvc, ...uva, ...uvc, ...uvd);
+    };
+    // parede vertical do degrau numa face, de x0 a x1 (coordenada ao longo da face), alturas y0..y1
+    // face: 0 frente (+z), 1 direita (+x), 2 fundo (-z), 3 esquerda (-x)
+    const P = (face, t, y, h) => {
+      if (face === 0) return [t, y, cz + h];
+      if (face === 1) return [h, y, cz - t];
+      if (face === 2) return [-t, y, cz - h];
+      return [-h, y, cz + t];
+    };
+    const wall = (face, h, t0, t1, y0, y1) => quad(
+      P(face, t0, y0, h), P(face, t1, y0, h), P(face, t1, y1, h), P(face, t0, y1, h),
+      [t0 / PYR_TILE_W, y0 / PYR_TILE_H], [t1 / PYR_TILE_W, y0 / PYR_TILE_H], [t1 / PYR_TILE_W, y1 / PYR_TILE_H], [t0 / PYR_TILE_W, y1 / PYR_TILE_H]);
+    // piso do degrau numa face: trapézio entre a borda externa (h) e a interna (hn), de t0 a t1 na borda externa
+    const tread = (face, h, hn, y, tOut0, tOut1, tIn0, tIn1) => {
+      const a = P(face, tOut0, y, h), b = P(face, tOut1, y, h), c = P(face, tIn1, y, hn), d = P(face, tIn0, y, hn);
+      const uvOf = (v) => [v[0] / PYR_TILE_W, v[2] / PYR_TILE_W];
+      quad(a, b, c, d, uvOf(a), uvOf(b), uvOf(c), uvOf(d));
+    };
+    for (let i = 0; i < N; i++) {
+      const h = hb * (1 - i / N), hn = hb * (1 - (i + 1) / N);
+      const y0 = i * stepH, y1 = y0 + stepH;
+      for (let face = 0; face < 4; face++) {
+        const cut = face === 0 && y0 < doorH;    // recorte da porta na frente
+        if (cut) {
+          wall(face, h, -h, -doorW, y0, y1);
+          wall(face, h, doorW, h, y0, y1);
+          if (y1 > doorH) wall(face, h, -doorW, doorW, doorH, y1);
+          if (y1 <= doorH) {                      // piso sem o trecho da passagem
+            tread(face, h, hn, y1, -h, -doorW, -hn, -doorW);
+            tread(face, h, hn, y1, doorW, h, doorW, hn);
+            continue;
+          }
+        } else {
+          wall(face, h, -h, h, y0, y1);
+        }
+        tread(face, h, hn, y1, -h, h, -hn, hn);
+      }
     }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, pyrMat);
     m.castShadow = m.receiveShadow = true;
     pyramid.add(m);
-    // demais faces
-    const apex = new THREE.Vector3(0, ph, cz);
-    const corners = [
-      new THREE.Vector3(hb, 0, cz + hb), new THREE.Vector3(hb, 0, cz - hb),
-      new THREE.Vector3(-hb, 0, cz - hb), new THREE.Vector3(-hb, 0, cz + hb),
-    ];
-    const pos = [], uvs = [];
-    for (let k = 0; k < 3; k++) {
-      const a = corners[k], b = corners[k + 1];
-      pos.push(a.x, a.y, a.z, b.x, b.y, b.z, apex.x, apex.y, apex.z);
-      const horiz = (v) => (k === 1 ? v.x : v.z) / PYR_TILE_W;
-      uvs.push(horiz(a), 0, horiz(b), 0, horiz(apex), ph / PYR_TILE_H);
-    }
-    const g2 = new THREE.BufferGeometry();
-    g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g2.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g2.computeVertexNormals();
-    const m2 = new THREE.Mesh(g2, pyrMat);
-    m2.castShadow = m2.receiveShadow = true;
-    pyramid.add(m2);
   }
   scene.add(pyramid);
 
