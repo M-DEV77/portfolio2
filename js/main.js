@@ -351,6 +351,36 @@ function setupContactForm() {
   });
 }
 
+// ---------- celular em pé: enquadrar o painel inteiro ----------
+// No computador cada parada tem um enquadramento "de cinema" (ex.: o Sobre de lado, com as estátuas atrás).
+// Em tela estreita esse ângulo corta o painel, então a câmera gira até o centro dele e ajusta a distância.
+const AIM_KEYS = ['about', 'company', 'skills', 'projects', 'contact'];
+const aimM = new THREE.Matrix4(), aimQ = new THREE.Quaternion(), aimDir = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function aimAtPanelPortrait() {
+  for (const key of AIM_KEYS) {
+    const p = panels[key];
+    if (!p) continue;
+    const w = sectionWeight(key, u);
+    if (w < 0.001) continue;
+    const e = w * w * (3 - 2 * w);
+    const center = p.obj.position;
+    // largura do painel no mundo e distância mínima para caber na largura da tela (com folga)
+    const halfW = (world.anchors[key].width || 2) / 2;
+    const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+    const need = (halfW / Math.tan(hfov / 2)) * 1.28; // folga para a navegação lateral
+    aimDir.subVectors(camera.position, center);
+    const dist = aimDir.length();
+    // aproxima ou recua até o painel ocupar ~78% da largura da tela
+    camera.position.addScaledVector(aimDir.normalize(), (need - dist) * e);
+    aimM.lookAt(camera.position, center, UP);
+    aimQ.setFromRotationMatrix(aimM);
+    camera.quaternion.slerp(aimQ, e);
+  }
+}
+
+// iPhone ignora o bloqueio de zoom da meta viewport: bloqueia o gesto de pinça
+addEventListener('gesturestart', (e) => e.preventDefault());
+
 // ---------- leitor em tela cheia ----------
 // altura máxima de cada painel (px do painel), medida pela superfície onde ele fica
 const PANEL_MAX_H = { about: 740, company: 590, skills: 720, projects: 860 };
@@ -548,6 +578,9 @@ function tick() {
     camera.position.copy(pose.pos);
     camera.position.y += pose.bob;
     camera.rotation.set(pose.pitch - mouse.sy * 0.05, pose.yaw - mouse.sx * 0.07, 0);
+
+    // tela em pé (celular): mira no centro do painel da parada e recua se ele não couber na largura
+    if (camera.aspect < 0.9) aimAtPanelPortrait();
 
     // livro: ao virar a página a câmera se afasta e sobe um pouco, e volta a fechar nas páginas no fim
     const pullTarget = book ? Math.min(1, book.turning * 2.5) * sectionWeight('certs', u) : 0;
