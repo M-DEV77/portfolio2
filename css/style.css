@@ -351,7 +351,7 @@ body.is-loading .scarab-btn { opacity: 0; pointer-events: none; }
   background: repeating-linear-gradient(0deg, rgba(120,70,25,.06) 0 1px, transparent 1px 6px),
     repeating-linear-gradient(90deg, rgba(120,70,25,.04) 0 1px, transparent 1px 9px),
     radial-gradient(ellipse at 50% 40%, #f6dfae, #e6bd7c 70%, #cf9a55); }
-.reader-card.p-projects { background: linear-gradient(160deg, #1d2a4a, #0d1428); }
+.reader-card.p-projects { background: radial-gradient(ellipse at 50% 30%, #e6cbac, #cfae8d 80%); }
 .reader-card .bar i { width: var(--v); }
 .reader-card h2, .reader-card h3 { overflow-wrap: anywhere; }
 .reader-card .fs-btn { display: none; }
@@ -369,3 +369,10 @@ body.reading .scarab-btn, body.reading #nav { visibility: hidden; }
 
 /* celular: sem zoom de pinça/toque duplo (só rolagem) */
 html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Projetos sobre a lápide de granito claro: texto escuro "talhado" e cards escuros para contraste */
+.p-projects.carved, .reader-card.p-projects { color: #3b210b; text-shadow: 0 1px 0 rgba(255,244,228,.55), 0 -1px 0 rgba(40,22,8,.25); }
+.p-projects .kicker { color: #7a2a14 !important; font-weight: 700; }
+.p-projects h3 { color: #3b210b !important; text-shadow: 0 2px 0 rgba(255,244,228,.6), 0 -1px 1px rgba(40,22,8,.45); }
+.p-projects .card { background: rgba(38,22,10,.82); border-color: rgba(122,74,28,.9); box-shadow: 0 8px 18px rgba(40,22,8,.35); text-shadow: none; }
+.p-projects .fs-btn { color: #3b210b; background: rgba(255,240,215,.55); border-color: rgba(59,33,11,.5); }

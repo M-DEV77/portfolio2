@@ -144,6 +144,51 @@ export function carvedGlyph(ctx, i, x, y, s, base) {
   drawGlyph(ctx, i, x, y, s);
 }
 
+// ---------- Lápide de granito claro com fileiras de hieróglifos talhados (painel dos projetos) ----------
+export function inscriptionCanvas(w = 1536, h = 1344, { rows = 15 } = {}) {
+  const [c, ctx] = canvas(w, h);
+  // granito rosado/bege
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#e3c7a8'); g.addColorStop(0.5, '#d9b998'); g.addColorStop(1, '#cfae8d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // grãos do granito (pontinhos escuros, claros e rosados)
+  for (let i = 0; i < 26000; i++) {
+    const t = Math.random();
+    ctx.fillStyle = t < 0.45 ? `rgba(90,60,40,${rand(0.08, 0.28)})` : t < 0.8 ? `rgba(255,240,225,${rand(0.1, 0.35)})` : `rgba(170,95,80,${rand(0.1, 0.3)})`;
+    const r = rand(0.6, 2.2);
+    ctx.fillRect(Math.random() * w, Math.random() * h, r, r);
+  }
+  grain(ctx, w, h, 14, 0.06);
+  // manchas suaves de desgaste
+  for (let i = 0; i < 14; i++) {
+    const x = Math.random() * w, y = Math.random() * h, rr = rand(80, 260);
+    const m = ctx.createRadialGradient(x, y, 0, x, y, rr);
+    m.addColorStop(0, `rgba(120,85,60,${rand(0.04, 0.1)})`); m.addColorStop(1, 'rgba(120,85,60,0)');
+    ctx.fillStyle = m; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  // fileiras pautadas: sulco escuro + borda iluminada
+  const mx = w * 0.035, my = h * 0.04, rowH = (h - my * 2) / rows;
+  const groove = (y) => {
+    ctx.fillStyle = 'rgba(70,45,28,.3)'; ctx.fillRect(mx, y - 2, w - mx * 2, 2);
+    ctx.fillStyle = 'rgba(255,240,222,.5)'; ctx.fillRect(mx, y, w - mx * 2, 2);
+  };
+  for (let r = 0; r <= rows; r++) groove(my + r * rowH);
+  // hieróglifos talhados: sombra dentro do corte em cima/esquerda, luz embaixo/direita
+  for (let r = 0; r < rows; r++) {
+    const cy = my + r * rowH + rowH / 2, sz = rowH * 0.66;
+    for (let x = mx + sz * 0.5; x < w - mx - sz * 0.4; x += sz * rand(0.5, 0.85)) {
+      const i = Math.floor(Math.random() * GLYPHS.length), o = Math.max(1.2, sz * 0.04);
+      ctx.fillStyle = ctx.strokeStyle = 'rgba(255,244,230,.5)';
+      drawGlyph(ctx, i, x + o, cy + o, sz);
+      ctx.fillStyle = ctx.strokeStyle = 'rgba(70,45,28,.32)';
+      drawGlyph(ctx, i, x - o * 0.6, cy - o * 0.6, sz);
+      ctx.fillStyle = ctx.strokeStyle = 'rgba(165,128,100,.55)';
+      drawGlyph(ctx, i, x, cy, sz);
+    }
+  }
+  return c;
+}
+
 // ---------- Parede de pedra com hieróglifos talhados ----------
 export function stoneCanvas({ glyphs = true, size = 1024, tone = [150, 118, 82], blocks = 4 } = {}) {
   const [c, ctx] = canvas(size, size);

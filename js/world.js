@@ -25,7 +25,7 @@ export const GUARDIANS = [
 // painel dos projetos no salão: posição (x, z)
 export const PROJECTS_BOARD = { position: [6.0, -121] };
 export const STATUE_MODEL = { url: 'models/estatua.glb', mesh: '3DGeom-19', height: 6.8, rotationY: 0 };
-import { sandCanvas, pyramidCanvas, stoneCanvas, papyrusCanvas, nemesCanvas, wingedSunCanvas, toTexture } from './textures.js';
+import { sandCanvas, pyramidCanvas, stoneCanvas, papyrusCanvas, nemesCanvas, wingedSunCanvas, inscriptionCanvas, toTexture } from './textures.js';
 
 // ---------- dimensões principais ----------
 // tamanho (m) de um ladrilho da textura de blocos das pirâmides — maior = blocos maiores
@@ -448,21 +448,21 @@ export function createWorld() {
     anchors.skills = { obj: g, local: new THREE.Vector3(0, 0, 0.17), width: 2.3 };
   }
 
-  // painel dos projetos (céu estrelado egípcio) — agora no salão
+  // painel dos projetos (lápide de granito com hieróglifos) — no salão
   {
     const g = new THREE.Group();
     const frame = new THREE.Mesh(new THREE.BoxGeometry(4.1, 3.6, 0.25), statueMat);
     g.add(frame);
-    const inner = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.3), new THREE.MeshStandardMaterial({ color: '#1d2a4a', emissive: '#16244a', emissiveIntensity: 0.9, roughness: 0.8 }));
+    // lápide de granito com fileiras de hieróglifos talhados
+    const insTex = toTexture(inscriptionCanvas(1536, 1344));
+    insTex.anisotropy = 8;
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.3), new THREE.MeshStandardMaterial({
+      map: insTex, bumpMap: insTex, bumpScale: 2.2, roughness: 0.85,
+      emissive: '#ffffff', emissiveMap: insTex, emissiveIntensity: 0.22,   // segura a leitura na luz das tochas
+    }));
     inner.position.z = 0.13;
+    inner.receiveShadow = true;
     g.add(inner);
-    // estrelas douradas pintadas (tetos egípcios)
-    const starGeo = new THREE.CircleGeometry(0.025, 5);
-    for (let i = 0; i < 70; i++) {
-      const st = new THREE.Mesh(starGeo, goldMat);
-      st.position.set((Math.random() - 0.5) * 3.7, (Math.random() - 0.5) * 3.2, 0.135);
-      g.add(st);
-    }
     // em pé no lado direito do salão, entre dois pilares, virado para o centro
     const base = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.6, 0.9), statueMat);
     base.position.set(0, -2.1, 0); base.castShadow = base.receiveShadow = true;
