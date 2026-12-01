@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Portfólio — Motion Designer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body class="is-loading">
+  <!-- Canvas WebGL -->
+  <canvas id="webgl"></canvas>
+  <!-- Camada CSS3D (painéis presos às paredes) -->
+  <div id="css3d"></div>
+
+  <!-- 01 · Loader da ampulheta -->
+  <section id="loader" aria-live="polite">
+    <div class="loader-top">
+      <span class="brand-mark">𓂀</span>
+      <span class="loader-label">Virando a ampulheta</span>
+    </div>
+    <div class="loader-count"><span id="pct">0</span><small>%</small></div>
+    <div class="intro" id="intro">
+      <p class="intro-kicker">Portfólio</p>
+      <h1 class="intro-title" id="introName"></h1>
+      <p class="intro-role" id="introRole"></p>
+      <div class="scroll-hint"><span>Role para atravessar o tempo</span><i></i></div>
+    </div>
+  </section>
+
+  <!-- 02 · Home (foto + papiro) -->
+  <section id="home" class="overlay-section">
+    <figure class="portrait">
+      <div class="portrait-frame"><div class="portrait-img" id="portraitImg"></div></div>
+      <div class="portrait-3d" id="portrait3d"></div>
+      <figcaption id="portraitCap"></figcaption>
+    </figure>
+    <article class="scroll-papyrus" id="homePapyrus">
+      <div class="rod rod-top"></div>
+      <div class="papyrus-body" id="homeBody"></div>
+      <button class="fs-btn" type="button" data-read="home" aria-label="Abrir em tela cheia" title="Tela cheia">⛶</button>
+      <div class="rod rod-bottom"></div>
+    </article>
+  </section>
+
+  <!-- Painéis 3D (são movidos para a cena CSS3D pelo main.js) -->
+  <div id="panels" hidden></div>
+
+  <!-- Leitor em tela cheia (abre pelo botão ⛶ de cada painel) -->
+  <div id="reader" class="reader" hidden role="dialog" aria-modal="true" aria-label="Leitura em tela cheia">
+    <div class="reader-bar">
+      <button id="readerBack" class="reader-back" type="button">← Voltar</button>
+    </div>
+    <div class="reader-scroll"><div id="readerBody" class="reader-card"></div></div>
+  </div>
+
+  <!-- Controles do livro -->
+  <div id="bookUI" class="book-ui">
+    <button id="prevPage" aria-label="Página anterior">‹</button>
+    <span id="pageInfo">Certificados</span>
+    <button id="nextPage" aria-label="Próxima página">›</button>
+    <span id="pageDocs" class="page-docs"></span>
+  </div>
+
+  <!-- Escaravelho fixo: botão do WhatsApp (o link é montado pelo main.js a partir do content.js) -->
+  <a id="whats" class="scarab-btn" href="#" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+    <div class="scarab-3d"></div>
+    <span class="scarab-label">WhatsApp</span>
+  </a>
+
+  <!-- Navegação lateral -->
+  <nav id="nav" aria-label="Seções"></nav>
+  <div id="progress"><i></i></div>
+
+  <!-- Transição de areia + texturas de tela -->
+  <div id="fade"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <!-- Espaço de rolagem -->
+  <div id="scroller"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

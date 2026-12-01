@@ -1,0 +1,11 @@
+.git
+.claude
+refs
+blender-mcp
+tools
+data
+uploads
+**/__pycache__
+*.blend
+*.blend1
+*.md

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Painel do Portfólio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+  <!-- tela de entrada: login ou criação do primeiro administrador -->
+  <section id="auth" class="auth" hidden>
+    <form id="authForm" class="auth-card" autocomplete="on">
+      <div class="brand"><span class="glyph">𓂀</span> Painel do Portfólio</div>
+      <h1 id="authTitle">Entrar</h1>
+      <p id="authHint" class="hint"></p>
+      <label>Usuário<input name="username" autocomplete="username" required minlength="3" /></label>
+      <label>Senha<input name="password" type="password" autocomplete="current-password" required minlength="8" /></label>
+      <label id="confirmWrap" hidden>Confirmar senha<input name="confirm" type="password" autocomplete="new-password" minlength="8" /></label>
+      <p id="authError" class="error" role="alert"></p>
+      <button type="submit" id="authBtn">Entrar</button>
+      <a class="back" href="/">← voltar ao site</a>
+    </form>
+  </section>
+
+  <!-- painel -->
+  <section id="app" class="app" hidden>
+    <header class="top">
+      <div class="brand"><span class="glyph">𓂀</span> Painel do Portfólio</div>
+      <div class="top-actions">
+        <span id="who" class="who"></span>
+        <a href="/" target="_blank" rel="noopener" class="ghost">Ver site ↗</a>
+        <button id="logout" class="ghost">Sair</button>
+      </div>
+    </header>
+    <div class="layout">
+      <nav id="tabs" class="tabs" aria-label="Seções"></nav>
+      <main class="main">
+        <div class="main-head">
+          <div>
+            <h1 id="secTitle"></h1>
+            <p id="secHint" class="hint"></p>
+          </div>
+          <button id="save" class="primary">Salvar alterações</button>
+        </div>
+        <div id="editor"></div>
+      </main>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>
