@@ -24,6 +24,10 @@ export const GUARDIANS = [
 ];
 // painel dos projetos no salão: posição (x, z)
 export const PROJECTS_BOARD = { position: [6.0, -121] };
+// colunas do salão: torchOffset = distância da tocha ao centro da coluna (o fuste do modelo tem ~0,65 m de raio)
+export const COLUMN_MODEL = { url: 'models/column.glb', torchOffset: 0.9 };
+// obelisco do lado de fora, à direita (lado oposto ao da esfinge): altura em metros e posição (x, z)
+export const OBELISK_MODEL = { url: 'models/obelisk.glb', height: 44, position: [50, -8], rotationY: -0.4 };
 export const STATUE_MODEL = { url: 'models/estatua.glb', mesh: '3DGeom-19', height: 6.8, rotationY: 0 };
 import { sandCanvas, pyramidCanvas, stoneCanvas, papyrusCanvas, nemesCanvas, wingedSunCanvas, inscriptionCanvas, toTexture } from './textures.js';
 
@@ -289,6 +293,34 @@ export function createWorld() {
     });
   }
 
+  // ---------- obelisco (models/obelisk.glb) à direita, do lado oposto ao da esfinge ----------
+  {
+    const O = OBELISK_MODEL;
+    const slot = new THREE.Group();
+    slot.position.set(O.position[0], 0, O.position[1]);
+    slot.rotation.y = O.rotationY;
+    scene.add(slot);
+    new GLTFLoader().loadAsync(O.url).then((gltf) => {
+      const model = gltf.scene;          // o arquivo já vem em pé
+      // o arquivo traz a ponta duplicada (uma cópia sem material): descarta para não tremeluzir
+      const dup = model.getObjectByName('3DGeom-1');
+      if (dup) dup.parent.remove(dup);
+      model.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(model);
+      const k = O.height / (b.max.y - b.min.y);
+      model.scale.multiplyScalar(k);
+      const w = (b.max.x - b.min.x) * k;
+      // pedestal de pedra
+      const plinthH = 1.6;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w * 2.1, plinthH, w * 2.1), statueMat);
+      plinth.position.y = plinthH / 2 - 0.3;   // um pouco enterrado na areia
+      model.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k + plinthH - 0.3, -(b.min.z + b.max.z) / 2 * k);
+      model.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; } });
+      plinth.castShadow = plinth.receiveShadow = true;
+      slot.add(plinth, model);
+    }).catch((e) => console.warn('obelisk.glb indisponível', e));
+  }
+
   // ---------- estátuas na porta ----------
   function statue() {
     const g = new THREE.Group();
@@ -521,25 +553,46 @@ export function createWorld() {
   const pillarMat = new THREE.MeshStandardMaterial({ map: pillarTex, bumpMap: pillarTex, bumpScale: 2, roughness: 0.85 });
   const capProfile = [[0.95, 0], [1.0, 0.2], [1.5, 0.9], [1.6, 1.2], [1.55, 1.3], [0, 1.3]].map(([x, y]) => new THREE.Vector2(x, y));
   const torches = [];
+  const columnSlots = [];
   for (const x of [-8.5, 8.5]) {
     for (const z of [-117, -125, -133, -141]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, hallH - 1.6, 28), pillarMat);
+      // pilar simples (reserva até o models/column.glb carregar)
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.66, hallH - 1.6, 28), pillarMat);
       col.position.set(x, (hallH - 1.6) / 2 + 0.3, z);
-      interior.add(col);
       const cap = new THREE.Mesh(new THREE.LatheGeometry(capProfile, 28), statueMat);
-      cap.position.set(x, hallH - 1.3, z);
-      interior.add(cap);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.3, 28), statueMat);
+      cap.scale.setScalar(0.7);
+      cap.position.set(x, hallH - 0.9, z);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.3, 28), statueMat);
       base.position.set(x, 0.15, z);
-      interior.add(base);
-      // tocha voltada para o centro
+      interior.add(col, cap, base);
+      columnSlots.push({ x, z, parts: [col, cap, base] });
+      // tocha voltada para o centro, presa no fuste da coluna
       const dir = -Math.sign(x);
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.1, 0.3, 14), goldMat);
-      bowl.position.set(x + dir * 1.15, 3.2, z);
+      bowl.position.set(x + dir * COLUMN_MODEL.torchOffset, 3.2, z);
       interior.add(bowl);
-      torches.push(new THREE.Vector3(x + dir * 1.15, 3.55, z));
+      torches.push(new THREE.Vector3(x + dir * COLUMN_MODEL.torchOffset, 3.55, z));
     }
   }
+  // colunas do modelo 3D (models/column.glb), do piso ao teto do salão
+  new GLTFLoader().loadAsync(COLUMN_MODEL.url).then((gltf) => {
+    const model = gltf.scene;          // o arquivo já vem em pé
+    model.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(model);
+    const k = hallH / (b.max.y - b.min.y);
+    const proto = new THREE.Group();
+    proto.add(model);
+    model.scale.multiplyScalar(k);
+    model.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k);
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8; } });
+    for (const slot of columnSlots) {
+      const c = proto.clone();
+      c.position.set(slot.x, 0, slot.z);
+      for (const p of slot.parts) interior.remove(p);
+      interior.add(c);
+    }
+  }).catch((e) => console.warn('column.glb indisponível, mantendo os pilares simples.', e));
+
   // luzes das tochas (só algumas são luzes reais, todas têm chama)
   const hallLights = [];
   for (const i of [0, 3, 4, 7, 1, 6]) {
