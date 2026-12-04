@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d4"/><stop offset=".5" stop-color="#e2b85c"/><stop offset="1" stop-color="#8e5f1c"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d58f"/><stop offset="1" stop-color="#c8922e"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#1a1009"/>
+  <!-- tampas -->
+  <rect x="14" y="8" width="36" height="6" rx="2" fill="url(#g)"/>
+  <rect x="14" y="50" width="36" height="6" rx="2" fill="url(#g)"/>
+  <!-- colunas -->
+  <rect x="16" y="14" width="3" height="36" fill="#c8922e"/><rect x="45" y="14" width="3" height="36" fill="#c8922e"/>
+  <!-- vidro -->
+  <path d="M21 14h22c0 9-7 13-9.5 18 2.5 5 9.5 9 9.5 18H21c0-9 7-13 9.5-18C28 27 21 23 21 14z" fill="rgba(255,243,212,.16)" stroke="#f3d48a" stroke-width="2" stroke-linejoin="round"/>
+  <!-- areia: pouca em cima, monte embaixo e o fio -->
+  <path d="M25 19h14c-1.2 3.6-4.2 6-7 9-2.8-3-5.8-5.4-7-9z" fill="url(#s)"/>
+  <path d="M23 49c.6-5 4.6-8 9-9.5 4.4 1.5 8.4 4.5 9 9.5z" fill="url(#s)"/>
+  <rect x="31.3" y="30" width="1.4" height="11" fill="#f6d58f"/>
+</svg>

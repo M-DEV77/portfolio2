@@ -90,6 +90,10 @@ export const DEFAULT_CONTENT = {
   // PDFs do portfólio (botões no pergaminho da home)
   documents: [],
 
+  // Compartilhamento em redes sociais (WhatsApp, Facebook, LinkedIn, X...).
+  // Vazio = usa nome + cargo e a frase de apresentação; image = imagem 1200x630 (gerada no painel)
+  share: { title: '', description: '', image: '' },
+
   // 08 — Contato (tábua de pedra no salão)
   contact: {
     title: 'Envie uma mensagem',

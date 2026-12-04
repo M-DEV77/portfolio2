@@ -26,6 +26,7 @@ function toast(msg, kind = 'ok') {
 const TABS = [
   { id: 'profile', title: 'Perfil', hint: 'Nome, contatos, foto da home, WhatsApp do escaravelho e redes sociais.' },
   { id: 'documents', title: 'PDFs do portfólio', hint: 'Cada PDF vira um botão no pergaminho da home.' },
+  { id: 'share', title: 'Compartilhamento', hint: 'Título, descrição e imagem que aparecem ao compartilhar o link no WhatsApp, Facebook, LinkedIn, X...' },
   { id: 'projects', title: 'Projetos', hint: 'Cards do painel estrelado no salão: capa, título e link.' },
   { id: 'about', title: 'Sobre', hint: 'Texto e linha do tempo do portal na entrada da pirâmide.' },
   { id: 'company', title: 'Empresa', hint: 'Pergaminho na parede do corredor.' },
@@ -36,6 +37,7 @@ const TABS = [
   { id: '_account', title: 'Conta', hint: 'Senha do painel e backup do conteúdo.' },
 ];
 const LABELS = {
+  description: 'Descrição (até ~160 caracteres)',
   name: 'Nome', role: 'Cargo', tagline: 'Frase de apresentação', location: 'Local', email: 'E-mail', phone: 'Telefone',
   whatsapp: 'WhatsApp (só números, com DDI e DDD)', whatsappMsg: 'Mensagem pronta do WhatsApp', photo: 'Foto de perfil',
   socials: 'Redes sociais', label: 'Nome', url: 'Link', title: 'Título', text: 'Texto', timeline: 'Linha do tempo', year: 'Ano',
@@ -49,7 +51,7 @@ const TEMPLATES = {
   certificates: { title: '', issuer: '', year: '', hours: '', file: '' }, documents: { title: 'Portfólio (PDF)', file: '' },
   paragraphs: '', tools: '',
 };
-const LONG = new Set(['tagline', 'text', 'desc', 'whatsappMsg']);
+const LONG = new Set(['tagline', 'text', 'desc', 'whatsappMsg', 'description']);
 const IMAGE_KEYS = new Set(['photo', 'image']);
 
 // ---------- estado ----------
@@ -99,7 +101,8 @@ function uploadField(obj, key, kind) {
     pick.disabled = false; pick.textContent = pickLabel; input.value = '';
   };
   refresh();
-  wrap.append(el('label', { textContent: kind === 'any' ? 'Certificado (PDF ou imagem)' : labelOf(key) }),
+  const label = kind === 'any' ? 'Certificado (PDF ou imagem)' : (obj === state.share && key === 'image' ? 'Imagem do link (1200×630)' : labelOf(key));
+  wrap.append(el('label', { textContent: label }),
     el('div', { className: 'upload' }, preview, el('div', {}, el('div', { className: 'actions' }, pick, clear), path), input));
   return wrap;
 }
@@ -196,6 +199,7 @@ function renderSection(id) {
   ed.replaceChildren();
   if (id === '_files') return renderFiles(ed);
   if (id === '_account') return renderAccount(ed);
+  if (!state[id]) state[id] = {};
   const data = state[id];
   if (Array.isArray(data)) {
     ed.append(objectList(data, id, id));
@@ -209,6 +213,108 @@ function renderSection(id) {
     ed.append(main);
     for (const k of lists) renderValue(ed, data, k, id);
   }
+  if (id === 'share') renderShareTools(ed);
+}
+
+// ---------- imagem de compartilhamento: sua foto + ampulheta + nome, no estilo do site (1200x630) ----------
+function loadImg(src) {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+}
+// quebra o texto em linhas que caibam na largura
+function wrapLines(g, text, maxW) {
+  const lines = []; let cur = '';
+  for (const w of String(text).split(' ')) {
+    const t = cur ? cur + ' ' + w : w;
+    if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+async function makeShareImage() {
+  await document.fonts.load('900 72px Cinzel');
+  await document.fonts.load('italic 500 34px "Cormorant Garamond"');
+  const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  // fundo escuro com brilho quente
+  g.fillStyle = '#140c06'; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(320, 300, 40, 320, 300, 640);
+  glow.addColorStop(0, 'rgba(150,96,40,.75)'); glow.addColorStop(1, 'rgba(20,12,6,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  // moldura dupla dourada
+  g.strokeStyle = '#c8922e'; g.lineWidth = 3; g.strokeRect(28, 28, W - 56, H - 56);
+  g.strokeStyle = 'rgba(122,74,28,.9)'; g.lineWidth = 1; g.strokeRect(40, 40, W - 80, H - 80);
+  // foto num cartucho oval com aro dourado
+  const cx = 290, cy = 300, rx = 160, ry = 212;
+  g.save();
+  g.beginPath(); g.ellipse(cx, cy, rx + 14, ry + 14, 0, 0, Math.PI * 2);
+  const ring = g.createLinearGradient(0, cy - ry, 0, cy + ry);
+  ring.addColorStop(0, '#fff3d4'); ring.addColorStop(0.45, '#e2b85c'); ring.addColorStop(1, '#7a4a1c');
+  g.fillStyle = ring; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; g.fill();
+  g.restore();
+  g.save();
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.clip();
+  g.fillStyle = '#2a1a0c'; g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+  const P = state.profile || {};
+  let drew = false;
+  if (P.photo) {
+    try {
+      const ph = await loadImg('/' + String(P.photo).replace(/^\//, ''));
+      const k = Math.max((rx * 2) / ph.width, (ry * 2) / ph.height);
+      g.drawImage(ph, cx - ph.width * k / 2, cy - ph.height * k / 2, ph.width * k, ph.height * k);
+      drew = true;
+    } catch (e) { /* sem foto: iniciais */ }
+  }
+  if (!drew) {
+    g.fillStyle = '#e2b85c'; g.font = '900 120px Cinzel'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(P.name || '?').split(' ').map((w) => w[0]).slice(0, 2).join(''), cx, cy);
+  }
+  g.restore();
+  // barra na base do cartucho
+  g.fillStyle = '#c8922e'; g.fillRect(cx - 105, cy + ry + 24, 210, 9);
+  // selo da ampulheta sobre o aro
+  const icon = await loadImg('/img/icon-512.png');
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 18;
+  g.drawImage(icon, cx + rx - 78, cy + ry - 128, 134, 134);
+  g.restore();
+  // textos
+  const x = 540, maxW = W - x - 80;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#c8922e'; g.font = '700 22px Cinzel';
+  g.fillText('P O R T F Ó L I O', x, 180);
+  const name = String(P.name || 'Portfólio').toUpperCase();
+  const longest = name.split(' ').reduce((a, b) => (a.length > b.length ? a : b), '');
+  let size = 80; g.font = `900 ${size}px Cinzel`;
+  while (g.measureText(longest).width > maxW && size > 40) { size -= 2; g.font = `900 ${size}px Cinzel`; }
+  const gold = g.createLinearGradient(0, 200, 0, 200 + size * 2.2);
+  gold.addColorStop(0, '#fff3d4'); gold.addColorStop(0.5, '#e2b85c'); gold.addColorStop(1, '#a87a2a');
+  g.fillStyle = gold;
+  let y = 200 + size;
+  for (const l of wrapLines(g, name, maxW).slice(0, 2)) { g.fillText(l, x, y); y += size * 1.05; }
+  g.fillStyle = '#c8922e'; g.fillRect(x, y - size * 0.55, 380, 3);
+  g.fillStyle = '#e9cf99'; g.font = 'italic 500 34px "Cormorant Garamond"';
+  let ry2 = y + 8;
+  for (const l of wrapLines(g, P.role || '', maxW).slice(0, 3)) { g.fillText(l, x, ry2); ry2 += 40; }
+  return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88));
+}
+
+function renderShareTools(ed) {
+  const preview = el('img', { alt: 'Prévia da imagem de compartilhamento' });
+  preview.style.cssText = 'width:100%;max-width:600px;border-radius:8px;border:1px solid var(--line);display:block;margin-top:12px';
+  preview.src = state.share && state.share.image ? '/' + state.share.image : '/img/share-default.jpg';
+  const gen = el('button', { type: 'button', className: 'primary', textContent: 'Gerar imagem com minha foto' });
+  gen.onclick = async () => {
+    gen.disabled = true; gen.textContent = 'Gerando…';
+    try {
+      const blob = await makeShareImage();
+      const r = await api('/api/upload?name=compartilhamento.jpg', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      state.share.image = r.url; markDirty();
+      renderSection('share');
+      toast('Imagem gerada. Clique em Salvar para publicar.');
+    } catch (e) { toast(e.message || 'Não foi possível gerar a imagem.', 'err'); gen.disabled = false; gen.textContent = 'Gerar imagem com minha foto'; }
+  };
+  ed.append(el('div', { className: 'group' }, el('h3', { textContent: 'Imagem do link' }),
+    el('p', { className: 'hint', textContent: 'Monta a imagem (1200×630) com a foto do Perfil, a ampulheta e seu nome. Depois de salvar, as redes podem levar algumas horas para atualizar a prévia de um link que já foi compartilhado antes.' }),
+    gen, preview));
 }
 
 // ---------- arquivos enviados ----------

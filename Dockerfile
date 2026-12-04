@@ -15,6 +15,8 @@ COPY js ./js
 COPY models ./models
 COPY admin ./admin
 COPY server ./server
+COPY img ./img
+COPY favicon.ico site.webmanifest ./
 
 # banco e envios ficam em volumes (montados pelo EasyPanel) para não se perderem a cada deploy
 RUN mkdir -p /app/data /app/uploads

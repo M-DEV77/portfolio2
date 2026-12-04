@@ -14,7 +14,7 @@
 #     PORTFOLIO_DATA     pasta do banco      (padrão ./data)
 #     PORTFOLIO_UPLOADS  pasta dos envios    (padrão ./uploads)
 # ============================================================
-import base64, hashlib, hmac, http.server, json, os, re, secrets, socketserver, sqlite3, sys, threading, time
+import base64, hashlib, hmac, html, http.server, json, os, re, secrets, socketserver, sqlite3, sys, threading, time
 from urllib.parse import urlparse, parse_qs, unquote
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -27,7 +27,7 @@ SESSION_DAYS = 7
 MAX_UPLOAD = 40 * 1024 * 1024          # 40 MB por arquivo
 MAX_JSON = 2 * 1024 * 1024             # 2 MB de conteúdo
 MAX_BACKUP = 300 * 1024 * 1024        # restauração de backup (com arquivos)
-SECTIONS = {'profile', 'about', 'company', 'skills', 'projects', 'certificates', 'contact', 'documents'}
+SECTIONS = {'profile', 'about', 'company', 'skills', 'projects', 'certificates', 'contact', 'documents', 'share'}
 # extensões aceitas no envio e a "assinatura" dos primeiros bytes de cada tipo
 UPLOAD_TYPES = {
     '.jpg': ('image/jpeg', [b'\xff\xd8\xff']), '.jpeg': ('image/jpeg', [b'\xff\xd8\xff']),
@@ -183,6 +183,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = unquote(url.path)
         if path.startswith('/api/'):
             return self.api_get(path, parse_qs(url.query))
+        if path in ('/', '/index.html'):
+            return self.send_index()
         if path in ('/admin', '/admin/'):
             self.path = '/admin/index.html'
         elif BLOCKED.search(path):
@@ -190,7 +192,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_HEAD(self):
-        if BLOCKED.search(unquote(urlparse(self.path).path)):
+        p = unquote(urlparse(self.path).path)
+        if p in ('/', '/index.html'):
+            return self.send_index()
+        if BLOCKED.search(p):
             return self.send_error(404)
         return super().do_HEAD()
 
@@ -382,6 +387,70 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json(200, {'ok': True, 'sections': len(sections), 'files': restored_files})
 
         return self.send_json(404, {'error': 'rota não encontrada'})
+
+    # ---------- página inicial com os metadados de compartilhamento (WhatsApp, Facebook, LinkedIn, X...) ----------
+    # Essas redes não rodam JavaScript: leem as tags do HTML. Por isso o servidor as preenche a cada acesso,
+    # com o conteúdo do banco e o endereço completo do site (o domínio em que ele está sendo acessado).
+    def base_url(self):
+        proto = (self.headers.get('X-Forwarded-Proto') or 'http').split(',')[0].strip()
+        host = (self.headers.get('X-Forwarded-Host') or self.headers.get('Host') or f'localhost:{PORT}').split(',')[0].strip()
+        if not re.fullmatch(r'[\w.:\-\[\]]+', host):   # Host estranho: não confia
+            host = f'localhost:{PORT}'
+        return f'{proto}://{host}'
+
+    def seo_block(self):
+        with db() as con:
+            rows = {r['section']: json.loads(r['data']) for r in con.execute(
+                "SELECT section, data FROM content WHERE section IN ('profile', 'share')")}
+        prof, share = rows.get('profile') or {}, rows.get('share') or {}
+        name = str(prof.get('name') or 'Portfólio').strip()
+        role = str(prof.get('role') or '').strip()
+        title = str(share.get('title') or (f'{name} — {role}' if role else name)).strip()
+        desc = str(share.get('description') or prof.get('tagline') or 'Portfólio 3D interativo: uma jornada pelo tempo.').strip()
+        base = self.base_url()
+        img = str(share.get('image') or 'img/share-default.jpg').strip().lstrip('/')
+        if not re.fullmatch(r'(uploads|img)/[\w.\-]+', img):
+            img = 'img/share-default.jpg'
+        img_url = f'{base}/{img}'
+        img_type = 'image/png' if img.lower().endswith('.png') else 'image/jpeg'
+        e = lambda t: html.escape(t, quote=True)
+        return chr(10).join([
+            f'<title>{e(title)}</title>',
+            f'  <meta name="description" content="{e(desc)}" />',
+            f'  <link rel="canonical" href="{e(base)}/" />',
+            '  <meta property="og:type" content="website" />',
+            '  <meta property="og:locale" content="pt_BR" />',
+            f'  <meta property="og:site_name" content="{e(name)}" />',
+            f'  <meta property="og:title" content="{e(title)}" />',
+            f'  <meta property="og:description" content="{e(desc)}" />',
+            f'  <meta property="og:url" content="{e(base)}/" />',
+            f'  <meta property="og:image" content="{e(img_url)}" />',
+            f'  <meta property="og:image:secure_url" content="{e(img_url)}" />',
+            f'  <meta property="og:image:type" content="{img_type}" />',
+            '  <meta property="og:image:width" content="1200" />',
+            '  <meta property="og:image:height" content="630" />',
+            f'  <meta property="og:image:alt" content="{e(title)}" />',
+            '  <meta name="twitter:card" content="summary_large_image" />',
+            f'  <meta name="twitter:title" content="{e(title)}" />',
+            f'  <meta name="twitter:description" content="{e(desc)}" />',
+            f'  <meta name="twitter:image" content="{e(img_url)}" />',
+            f'  <meta itemprop="image" content="{e(img_url)}" />',
+        ])
+
+    def send_index(self):
+        with open(os.path.join(ROOT, 'index.html'), encoding='utf-8') as fh:
+            page = fh.read()
+        try:
+            page = re.sub(r'<!--SEO-->.*?<!--/SEO-->', lambda m: self.seo_block(), page, count=1, flags=re.S)
+        except Exception as ex:   # sem banco/conteúdo: fica o bloco padrão do arquivo
+            print('SEO: usando metadados padrão', ex)
+        body = page.encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
 
     def send_backup(self):
         # conteúdo + arquivos enviados (em base64). Não inclui usuários nem senhas.

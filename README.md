@@ -37,6 +37,14 @@ python server/app.py
 
 O backup traz textos, fotos e PDFs. Usuários e senhas não vão no backup.
 
+### Prévia ao compartilhar o link (WhatsApp, Facebook, LinkedIn, X)
+
+No painel → aba **Compartilhamento**: título, descrição e **Gerar imagem com minha foto**
+(monta a imagem 1200×630 com a foto do Perfil, a ampulheta e o nome). O servidor coloca essas
+informações no HTML com o endereço do domínio. Para testar a prévia depois do deploy:
+[Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) e
+[LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) (eles também limpam o cache da prévia).
+
 ### Atualizar o site
 
 Faça `git push` para a branch `main` e clique em **Deploy** no EasyPanel (ou ligue o *Auto Deploy*).
