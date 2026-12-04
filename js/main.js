@@ -6,6 +6,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { tilt } from './tilt.js';
+import { Q, TIER } from './quality.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -22,18 +23,21 @@ const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 
 // ---------- renderer ----------
 const canvas = $('#webgl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+// qualidade por dispositivo (js/quality.js): celular e tablet renderizam com menos pixels e sem antialiasing
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = Q.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
 const hg = createHourglass(renderer);
 const composer = new EffectComposer(renderer);
 const renderPass = new RenderPass(hg.scene, hg.camera);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * Q.bloomScale, innerHeight * Q.bloomScale), 0.45, 0.6, 0.82);
+// o composer redimensiona o brilho junto com a tela: aplica a escala do dispositivo (meia resolução no celular)
+{ const setSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => setSize(Math.round(w * Q.bloomScale), Math.round(h * Q.bloomScale)); }
 composer.addPass(renderPass);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -74,30 +78,21 @@ $('#introRole').textContent = P.role;
 document.documentElement.style.setProperty('--papyrus', `url(${papyrusCanvas(900, 1200, true).toDataURL('image/jpeg', 0.85)})`);
 const initials = P.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
 const photoURL = P.photo || `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400'><defs><radialGradient id='g' cx='50%' cy='35%' r='75%'><stop offset='0' stop-color='#3a2a1c'/><stop offset='1' stop-color='#0e0906'/></radialGradient></defs><rect width='300' height='400' fill='url(#g)'/><circle cx='150' cy='160' r='62' fill='#c99a4c' opacity='.85'/><path d='M40 400c10-90 60-130 110-130s100 40 110 130z' fill='#c99a4c' opacity='.85'/><text x='150' y='178' font-family='Cinzel,serif' font-size='52' font-weight='700' text-anchor='middle' fill='#2a1a0c'>${initials}</text></svg>`)}`;
-$('#portraitImg').style.backgroundImage = `url("${photoURL}")`;
-// foto dentro do portal 3D (se o modelo carregar, substitui a moldura em CSS)
-let portrait3d = null;
-import('./portrait3d.js').then(({ createPortrait3D }) => createPortrait3D($('#portrait3d'), photoURL))
-  .then((p) => { portrait3d = p; document.querySelector('.portrait').classList.add('has-3d'); })
-  .catch((e) => console.warn('Portal 3D da foto indisponível, usando moldura CSS.', e));
 // pergaminho 3D atrás do texto da home (se carregar, substitui os rolos em CSS)
 let homeScroll = null;
-// escaravelho fixo na tela → WhatsApp
-{
-  const w = $('#whats');
-  w.href = `https://wa.me/${String(P.whatsapp || '').replace(/\D/g, '')}?text=${encodeURIComponent(P.whatsappMsg || '')}`;
-  import('./scarab.js').then(({ createScarabButton }) => createScarabButton(w))
-    .catch((e) => { console.warn('Escaravelho 3D indisponível', e); w.classList.add('no-3d'); });
-}
+// botão do WhatsApp (ícone em SVG no tema do site; leve, sem 3D)
+$('#whats').href = `https://wa.me/${String(P.whatsapp || '').replace(/\D/g, '')}?text=${encodeURIComponent(P.whatsappMsg || '')}`;
 import('./homeScroll3d.js').then(({ createHomeScroll }) => {
   $('#homePapyrus').classList.add('has-3d');
   return createHomeScroll($('#homePapyrus'), $('#homeBody'));
 }).then((h) => { homeScroll = h; })
   .catch((e) => { $('#homePapyrus').classList.remove('has-3d'); console.warn('Pergaminho 3D da home indisponível.', e); });
-$('#portraitCap').textContent = P.location;
 $('#homeBody').innerHTML = `
   <p class="glyph-kicker"><i class="hg" aria-hidden="true">𓋹</i><span>Pergaminho de apresentação</span><i class="hg" aria-hidden="true">𓋹</i></p>
-  <h2>${P.name}</h2>
+  <div class="name-row">
+    <div class="cartouche-photo" role="img" aria-label="Foto de ${esc(P.name)}" style="background-image:url(&quot;${photoURL}&quot;)"></div>
+    <h2>${P.name}</h2>
+  </div>
   <p class="role">${P.role}</p>
   <p class="glyph-rule" aria-hidden="true">𓂀 𓆣 𓇳 𓆣 𓂀</p>
   <p>${P.tagline}</p>
@@ -515,7 +510,6 @@ function resize() {
   renderer.setSize(w, h);
   composer.setSize(w, h);
   cssRenderer.setSize(w, h);
-  bloom.resolution.set(w, h);
   // FOV vertical adaptado para que os painéis caibam na largura em telas estreitas
   const minH = THREE.MathUtils.degToRad(64);
   camera.fov = Math.min(Math.max(50, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(minH / 2) / aspect))), 100);
@@ -530,7 +524,7 @@ resize();
 // ---------- loop ----------
 const clock = new THREE.Clock();
 let shownPct = -1, inWorld = false;
-const fadeEl = $('#fade'), homeEl = $('#home'), progEl = $('#progress i');
+const fadeEl = $('#fade'), homeEl = $('#home'), progEl = $('#progress i'), cueEl = $('#scrollCue');
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -613,7 +607,6 @@ function tick() {
     const wHome = sectionWeight('home', u);
     homeEl.style.opacity = wHome.toFixed(3);
     homeEl.classList.toggle('on', wHome > 0.6);
-    portrait3d?.setActive(wHome > 0.01);
     homeScroll?.setActive(wHome > 0.01);
     for (const key in panels) {
       const w = sectionWeight(key, u);
@@ -625,9 +618,12 @@ function tick() {
     }
     const wBook = sectionWeight('certs', u);
     bookUI.classList.toggle('on', wBook > 0.7);
+    // indicador "role para continuar": parado há um tempo, com conteúdo à frente e sem nada ocupando a base da tela
+    const idle = now - lastScroll > 1400 && Math.abs(uTarget - u) < 2;
+    cueEl.classList.toggle('on', idle && u < TOTAL - 120 && !readerOpen && wBook < 0.3);
     holds.forEach((h) => h.btn.classList.toggle('active', u >= h.start - 40 && u <= h.end + 40));
   }
-  if (!inWorld) homeEl.style.opacity = 0;
+  if (!inWorld) { homeEl.style.opacity = 0; cueEl.classList.remove('on'); }
 
   composer.render();
   if (inWorld) cssRenderer.render(cssScene, camera);

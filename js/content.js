@@ -12,7 +12,7 @@ export const DEFAULT_CONTENT = {
     location: 'São Paulo, Brasil',
     email: 'contato@seudominio.com',
     phone: '+55 (11) 90000-0000',
-    // WhatsApp do botão do escaravelho: só números, com DDI e DDD (ex.: 5511912345678)
+    // WhatsApp do botão dourado (canto da tela): só números, com DDI e DDD (ex.: 5511912345678)
     whatsapp: '5511900000000',
     whatsappMsg: 'Olá! Vi seu portfólio e gostaria de conversar.',
     // foto de perfil (envie pelo painel /admin). Vazio = avatar com iniciais.

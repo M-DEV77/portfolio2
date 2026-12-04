@@ -5,13 +5,14 @@
 // ============================================================
 import * as THREE from 'three';
 import { tilt } from './tilt.js';
+import { Q } from './quality.js';
 import { loadScrollTemplate, buildScroll } from './scroll3d.js';
 
 export async function createHomeScroll(article, body) {
   const tpl = await loadScrollTemplate();
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: Q.antialias, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.sideRenderPixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.className = 'scroll-canvas';

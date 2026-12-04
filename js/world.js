@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { createSphinx, loadSphinxModel } from './sphinx.js';
 import { loadScrollTemplate, buildScroll } from './scroll3d.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Q, modelUrl } from './quality.js';
 
 // ---------- Modelo 3D externo da esfinge (opcional) ----------
 // url:       arquivo .glb/.gltf dentro da pasta do site
@@ -113,7 +114,7 @@ export function createWorld() {
   sun.target.position.set(0, 0, -60);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 200);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(Q.shadowSize, Q.shadowSize);   // 2048 no computador, 1024 no celular/tablet
   Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 450 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.05;
@@ -286,7 +287,8 @@ export function createWorld() {
     sph.scale.setScalar(1.6);
     slot.add(sph);
     // Se existir um modelo 3D (models/esfinge.glb), ele substitui a esfinge feita em código
-    loadSphinxModel(SPHINX_MODEL).then((model) => {
+    // celular/tablet: versão leve do modelo (2,9 MB em vez de 11,7 MB)
+    loadSphinxModel({ ...SPHINX_MODEL, url: modelUrl(SPHINX_MODEL.url, true) }).then((model) => {
       if (!model) return;
       slot.remove(sph);
       slot.add(model);
@@ -595,7 +597,8 @@ export function createWorld() {
 
   // luzes das tochas (só algumas são luzes reais, todas têm chama)
   const hallLights = [];
-  for (const i of [0, 3, 4, 7, 1, 6]) {
+  // luzes reais custam caro em todo material: 6 no computador, 3 no celular/tablet (todas as tochas continuam com chama)
+  for (const i of (Q.lite ? [0, 4, 7] : [0, 3, 4, 7, 1, 6])) {
     const l = new THREE.PointLight('#ff9b45', 0, 22, 1.6);
     l.position.copy(torches[i]);
     interior.add(l);
@@ -643,7 +646,7 @@ export function createWorld() {
   // metal dourado polido; os reflexos (envMap) são ligados pelo main.js, que tem o renderer
   const guardianMat = new THREE.MeshStandardMaterial({ color: '#c8922e', metalness: 1, roughness: 0.3, envMapIntensity: 0.5 });
   for (const G of GUARDIANS) {
-    new GLTFLoader().loadAsync(G.url).then((gltf) => {
+    new GLTFLoader().loadAsync(modelUrl(G.url, true)).then((gltf) => {
       let geo = null;
       gltf.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry.clone(); });
       if (!geo) return;
@@ -688,7 +691,7 @@ export function createWorld() {
 
   // ---------- poeira dourada (deserto e salão) ----------
   const dustGeo = new THREE.BufferGeometry();
-  const DN = 900, dpos = new Float32Array(DN * 3);
+  const DN = Q.dust, dpos = new Float32Array(DN * 3);   // menos partículas no celular
   for (let i = 0; i < DN; i++) {
     const inHall = i > DN * 0.6;
     dpos[i * 3] = inHall ? (Math.random() - 0.5) * 24 : (Math.random() - 0.5) * 120;

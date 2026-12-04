@@ -43,6 +43,7 @@ export function createHourglass(renderer) {
   scene.add(new THREE.AmbientLight('#3a2614', 0.6));
 
   const root = new THREE.Group();
+  root.visible = false;   // versão em código: só aparece se o modelo 3D falhar (antes ela "piscava" no começo)
   scene.add(root);
 
   // ---------- materiais ----------
@@ -154,9 +155,8 @@ export function createHourglass(renderer) {
   // ---------- modelo 3D (substitui a versão em código quando carrega) ----------
   let glb = null;
   loadModel().then((m) => {
-    if (!m) return;
+    if (!m) { root.visible = true; return; }
     glb = m;
-    root.visible = false;
     scene.add(m.group);
     camDive.copy(m.camDive);
     lookDive.copy(m.lookDive);

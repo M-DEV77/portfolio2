@@ -40,11 +40,6 @@
 
   <!-- 02 · Home (foto + papiro) -->
   <section id="home" class="overlay-section">
-    <figure class="portrait">
-      <div class="portrait-frame"><div class="portrait-img" id="portraitImg"></div></div>
-      <div class="portrait-3d" id="portrait3d"></div>
-      <figcaption id="portraitCap"></figcaption>
-    </figure>
     <article class="scroll-papyrus" id="homePapyrus">
       <div class="rod rod-top"></div>
       <div class="papyrus-body" id="homeBody"></div>
@@ -73,10 +68,38 @@
   </div>
 
   <!-- Escaravelho fixo: botão do WhatsApp (o link é montado pelo main.js a partir do content.js) -->
-  <a id="whats" class="scarab-btn" href="#" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
-    <div class="scarab-3d"></div>
-    <span class="scarab-label">WhatsApp</span>
+  <a id="whats" class="whats-btn" href="#" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+    <svg viewBox="0 0 96 96" aria-hidden="true">
+      <defs>
+        <radialGradient id="wgGold" cx="38%" cy="30%" r="75%">
+          <stop offset="0" stop-color="#fff3d4"/><stop offset=".45" stop-color="#e2b85c"/><stop offset="1" stop-color="#8e5f1c"/>
+        </radialGradient>
+        <linearGradient id="wgRim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f3d48a"/><stop offset="1" stop-color="#6e4613"/>
+        </linearGradient>
+      </defs>
+      <!-- medalhão de ouro com aro e contas -->
+      <circle cx="48" cy="48" r="46" fill="url(#wgRim)"/>
+      <circle cx="48" cy="48" r="41" fill="#2a1a0c"/>
+      <g fill="#e2b85c">
+        <circle cx="48" cy="10" r="2"/><circle cx="48" cy="86" r="2"/><circle cx="10" cy="48" r="2"/><circle cx="86" cy="48" r="2"/>
+        <circle cx="21.1" cy="21.1" r="1.6"/><circle cx="74.9" cy="21.1" r="1.6"/><circle cx="21.1" cy="74.9" r="1.6"/><circle cx="74.9" cy="74.9" r="1.6"/>
+      </g>
+      <circle cx="48" cy="48" r="33" fill="url(#wgGold)"/>
+      <!-- balão de conversa com telefone -->
+      <path d="M48 24c-13.3 0-24 10.2-24 22.8 0 4.4 1.3 8.5 3.6 12L25 70l11.7-3.4c3.4 1.8 7.3 2.9 11.3 2.9 13.3 0 24-10.2 24-22.8S61.3 24 48 24z"
+            fill="none" stroke="#2a1a0c" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M40.3 37.2c.6-1.3 1.3-1.4 1.9-1.4h1.6c.5 0 1.2.2 1.4.9l1.8 4.3c.2.5.1 1.1-.2 1.5l-1.3 1.6c-.3.4-.3.9 0 1.3 1.6 2.6 3.7 4.6 6.4 6 .4.2.9.2 1.2-.1l1.6-1.6c.4-.4 1-.5 1.5-.3l4.2 1.9c.6.3.9.9.8 1.5-.2 1.6-1 3.5-3.6 4.4-2.4.8-5.6.1-9.5-2.1-4.4-2.5-7.6-6.4-9.1-9.3-1.5-2.9-1.5-5.5-.7-8.6z" fill="#2a1a0c"/>
+    </svg>
+    <span class="whats-label">WhatsApp</span>
   </a>
+
+  <!-- Indicador de rolagem (aparece parado numa seção quando ainda há conteúdo à frente) -->
+  <div id="scrollCue" class="scroll-cue" aria-hidden="true">
+    <span class="cue-mouse"><i></i></span>
+    <span class="cue-chevrons"><i></i><i></i></span>
+    <span class="cue-text"><span class="cue-desk">Role para continuar</span><span class="cue-touch">Deslize para continuar</span></span>
+  </div>
 
   <!-- Navegação lateral -->
   <nav id="nav" aria-label="Seções"></nav>
