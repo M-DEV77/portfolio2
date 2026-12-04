@@ -94,6 +94,10 @@ export const DEFAULT_CONTENT = {
   // Vazio = usa nome + cargo e a frase de apresentação; image = imagem 1200x630 (gerada no painel)
   share: { title: '', description: '', image: '' },
 
+  // Modo imersão: depois de alguns segundos sem tocar/rolar/clicar, os textos saem de cena
+  // e dá para olhar 360° (mouse no computador, inclinação do celular). Qualquer toque volta.
+  immersion: { enabled: true, idleSeconds: 25 },
+
   // 08 — Contato (tábua de pedra no salão)
   contact: {
     title: 'Envie uma mensagem',

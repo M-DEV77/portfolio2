@@ -27,7 +27,7 @@ SESSION_DAYS = 7
 MAX_UPLOAD = 40 * 1024 * 1024          # 40 MB por arquivo
 MAX_JSON = 2 * 1024 * 1024             # 2 MB de conteúdo
 MAX_BACKUP = 300 * 1024 * 1024        # restauração de backup (com arquivos)
-SECTIONS = {'profile', 'about', 'company', 'skills', 'projects', 'certificates', 'contact', 'documents', 'share'}
+SECTIONS = {'profile', 'about', 'company', 'skills', 'projects', 'certificates', 'contact', 'documents', 'share', 'immersion'}
 # extensões aceitas no envio e a "assinatura" dos primeiros bytes de cada tipo
 UPLOAD_TYPES = {
     '.jpg': ('image/jpeg', [b'\xff\xd8\xff']), '.jpeg': ('image/jpeg', [b'\xff\xd8\xff']),

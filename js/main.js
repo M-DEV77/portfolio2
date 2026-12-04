@@ -233,6 +233,7 @@ addEventListener('scroll', () => {
   if (window.__lock) return; // só para testes
   uTarget = (scrollY / Math.max(maxScroll(), 1)) * TOTAL;
   lastScroll = performance.now();
+  wake();
   snapped = false;
 }, { passive: true });
 
@@ -376,12 +377,66 @@ function aimAtPanelPortrait() {
 // iPhone ignora o bloqueio de zoom da meta viewport: bloqueia o gesto de pinça
 addEventListener('gesturestart', (e) => e.preventDefault());
 
+// ---------- modo imersão ----------
+// Sem tocar/clicar/rolar/teclar por alguns segundos (configurável no painel → Imersão), os textos saem de cena
+// e a câmera vira um olhar 360°: no computador pelo mouse (atravessar a tela = uma volta inteira),
+// no celular pela orientação do aparelho (girar o corpo e inclinar). Qualquer toque, clique, rolagem ou tecla volta.
+const IMM = { enabled: true, idleSeconds: 25, ...(CONTENT.immersion || {}) };
+const IMM_DELAY = Math.max(5, Number(IMM.idleSeconds) || 25) * 1000;
+const imm = { on: false, w: 0, yaw: 0, pitch: 0, base: null, headAcc: 0, prevHead: null };
+const immEuler = new THREE.Euler(0, 0, 0, 'YXZ'), immQ = new THREE.Quaternion();
+let lastActivity = performance.now();
+const wrap180 = (d) => ((d + 540) % 360) - 180;
+function wake() {
+  lastActivity = performance.now();
+  if (imm.on) {
+    imm.on = false;
+    document.body.classList.remove('immersive');
+    $('#immHint').classList.remove('on');
+  }
+}
+for (const ev of ['wheel', 'pointerdown', 'touchstart', 'keydown']) addEventListener(ev, wake, { passive: true });
+function enterImmersion(pose) {
+  imm.on = true;
+  imm.base = { yaw: pose.yaw, pitch: pose.pitch, mx: tilt.x, head: tilt.heading, tiltPitch: tilt.pitch };
+  imm.yaw = pose.yaw; imm.pitch = pose.pitch; imm.headAcc = 0; imm.prevHead = tilt.heading;
+  document.body.classList.add('immersive');
+  const hint = $('#immHint');
+  hint.classList.add('on');
+  clearTimeout(enterImmersion.t);
+  enterImmersion.t = setTimeout(() => hint.classList.remove('on'), 5000);
+}
+function updateImmersion(pose, dt, now) {
+  if (IMM.enabled !== false && !imm.on && now - lastActivity > IMM_DELAY && !readerOpen && Math.abs(uTarget - u) < 1) enterImmersion(pose);
+  imm.w += ((imm.on ? 1 : 0) - imm.w) * (1 - Math.exp(-dt * (imm.on ? 1.2 : 3)));
+  if (imm.w < 0.001 || !imm.base) return;
+  let yaw, pitch;
+  if (tilt.gyro && tilt.heading != null && imm.base.head != null) {
+    // celular: bússola acumulada (sem saltos ao passar de 359° para 0°) + inclinação para cima/baixo
+    if (imm.prevHead != null) imm.headAcc += wrap180(tilt.heading - imm.prevHead);
+    imm.prevHead = tilt.heading;
+    yaw = imm.base.yaw + THREE.MathUtils.degToRad(imm.headAcc);
+    pitch = imm.base.pitch + THREE.MathUtils.degToRad((tilt.pitch - imm.base.tiltPitch) * 0.9);
+  } else {
+    // computador: do centro até a borda da tela = meia volta (a tela inteira = 360°)
+    yaw = imm.base.yaw - (tilt.x - imm.base.mx) * Math.PI * 2;
+    pitch = imm.base.pitch - tilt.y * 1.2;
+  }
+  pitch = THREE.MathUtils.clamp(pitch, -1.1, 1.1);
+  imm.yaw += (yaw - imm.yaw) * (1 - Math.exp(-dt * 5));
+  imm.pitch += (pitch - imm.pitch) * (1 - Math.exp(-dt * 5));
+  immEuler.set(imm.pitch, imm.yaw, 0);
+  immQ.setFromEuler(immEuler);
+  camera.quaternion.slerp(immQ, imm.w);
+}
+
 // ---------- leitor em tela cheia ----------
 // altura máxima de cada painel (px do painel), medida pela superfície onde ele fica
 const PANEL_MAX_H = { about: 740, company: 590, skills: 720, projects: 860 };
 const reader = $('#reader'), readerBody = $('#readerBody');
 let readerOpen = false;
 function openReader(key) {
+  wake();
   let html, cls;
   if (key === 'home') {
     html = $('#homeBody').innerHTML;
@@ -584,6 +639,9 @@ function tick() {
       camera.position.addScaledVector(tmpV, -BOOK_PULL.back * bookPull);
       camera.position.y += BOOK_PULL.up * bookPull;
     }
+
+    // modo imersão: olhar 360° quando a pessoa fica sem interagir
+    updateImmersion(pose, dt, now);
 
     // escuridão: dentro do corredor / salão iluminado
     const z = camera.position.z;

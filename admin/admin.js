@@ -26,6 +26,7 @@ function toast(msg, kind = 'ok') {
 const TABS = [
   { id: 'profile', title: 'Perfil', hint: 'Nome, contatos, foto da home, WhatsApp do escaravelho e redes sociais.' },
   { id: 'documents', title: 'PDFs do portfólio', hint: 'Cada PDF vira um botão no pergaminho da home.' },
+  { id: 'immersion', title: 'Imersão', hint: 'Sem interação por alguns segundos, os textos saem de cena e o visitante olha 360° (mouse no computador, inclinação no celular). Qualquer toque, clique ou rolagem volta ao normal.' },
   { id: 'share', title: 'Compartilhamento', hint: 'Título, descrição e imagem que aparecem ao compartilhar o link no WhatsApp, Facebook, LinkedIn, X...' },
   { id: 'projects', title: 'Projetos', hint: 'Cards do painel estrelado no salão: capa, título e link.' },
   { id: 'about', title: 'Sobre', hint: 'Texto e linha do tempo do portal na entrada da pirâmide.' },
@@ -37,6 +38,8 @@ const TABS = [
   { id: '_account', title: 'Conta', hint: 'Senha do painel e backup do conteúdo.' },
 ];
 const LABELS = {
+  enabled: 'Ativar o modo imersão',
+  idleSeconds: 'Segundos sem interação para entrar (5 a 100)',
   description: 'Descrição (até ~160 caracteres)',
   name: 'Nome', role: 'Cargo', tagline: 'Frase de apresentação', location: 'Local', email: 'E-mail', phone: 'Telefone',
   whatsapp: 'WhatsApp (só números, com DDI e DDD)', whatsappMsg: 'Mensagem pronta do WhatsApp', photo: 'Foto de perfil',
@@ -112,6 +115,16 @@ function scalarField(obj, key, ctx) {
   if (IMAGE_KEYS.has(key)) return uploadField(obj, key, 'image');
   if (key === 'file') return uploadField(obj, key, ctx?.section === 'certificates' ? 'any' : 'pdf');
   let input;
+  if (typeof v === 'boolean') {
+    // liga/desliga
+    input = el('input', { type: 'checkbox', checked: v });
+    input.style.cssText = 'width:22px;height:22px;accent-color:#c8922e';
+    input.onchange = () => { obj[key] = input.checked; markDirty(); };
+    const row = el('label', { className: 'field' });
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;color:var(--text)';
+    row.append(input, labelOf(key));
+    return row;
+  }
   if (typeof v === 'number') {
     input = el('input', { type: 'number', min: 0, max: 100, value: v });
     input.oninput = () => { obj[key] = Math.max(0, Math.min(100, Number(input.value) || 0)); markDirty(); };

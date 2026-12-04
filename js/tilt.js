@@ -4,7 +4,8 @@
 //  - celular: giroscópio (inclinar o aparelho move as peças)
 //  tilt.x / tilt.y vão de -0.5 a 0.5 (0 = centro / posição de descanso)
 // ============================================================
-export const tilt = { x: 0, y: 0, gyro: false };
+// heading/pitch: orientação bruta do celular em graus (bússola e inclinação), usada no olhar 360° do modo imersão
+export const tilt = { x: 0, y: 0, gyro: false, heading: null, pitch: null };
 
 const clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
 const touchDevice = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -26,6 +27,8 @@ function onOrientation(e) {
   let lr = e.gamma, fb = e.beta;
   if (angle === 90) { lr = e.beta; fb = -e.gamma; }
   else if (angle === -90 || angle === 270) { lr = -e.beta; fb = e.gamma; }
+  if (e.alpha != null) tilt.heading = e.alpha;
+  tilt.pitch = fb;
   if (!base) base = { lr, fb };
   // o centro acompanha bem devagar (se a pessoa mudar a forma de segurar, o efeito não fica preso num canto)
   base.lr += (lr - base.lr) * 0.004;

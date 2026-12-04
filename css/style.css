@@ -455,3 +455,23 @@ body.is-loading .whats-btn, body.reading .whats-btn { opacity: 0; pointer-events
   .book-ui button { width: 46px; height: 46px; font-size: 22px; }
   .page-docs { order: -1; flex-basis: 100%; justify-content: center; }
 }
+
+/* ---------- modo imersão: elementos informativos saem de cena ---------- */
+#home, #css3d, #nav, #progress, #bookUI, .whats-btn, .scroll-cue { transition: opacity 1.2s ease, visibility 1.2s; }
+body.immersive #home, body.immersive #css3d, body.immersive #nav, body.immersive #progress,
+body.immersive #bookUI, body.immersive .whats-btn, body.immersive .scroll-cue {
+  opacity: 0 !important; visibility: hidden; pointer-events: none !important;
+}
+body.immersive { cursor: grab; }
+.imm-hint {
+  position: fixed; left: 50%; top: calc(22px + env(safe-area-inset-top, 0px)); z-index: 60; pointer-events: none;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+  padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(243,212,138,.4);
+  background: rgba(20,12,6,.72); backdrop-filter: blur(4px); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  font-family: var(--display); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #f3d48a;
+  opacity: 0; transform: translate(-50%, -10px); transition: opacity .8s, transform .8s;
+}
+.imm-hint.on { opacity: 1; transform: translate(-50%, 0); }
+.imm-glyph { font-family: 'Noto Sans Egyptian Hieroglyphs', 'Segoe UI Historic', serif; font-size: 20px; letter-spacing: 0; }
+.imm-touch { display: none; }
+@media (pointer: coarse) { .imm-desk { display: none; } .imm-touch { display: inline; } .imm-hint { font-size: 10px; letter-spacing: .14em; line-height: 1.5; } }
